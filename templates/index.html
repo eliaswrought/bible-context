@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bible Context</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #080808;
+      --surface:      #0f0e0c;
+      --surface-2:    #141210;
+      --gold:         #C4943C;
+      --gold-bright:  #E8B84B;
+      --gold-dim:     #6B5020;
+      --gold-faint:   rgba(196,148,60,0.06);
+      --gold-glow:    rgba(196,148,60,0.14);
+      --text:         #EAE0CC;
+      --text-warm:    #C8B898;
+      --text-muted:   #8A7A5C;
+      --text-dim:     #4A4234;
+      --border:       #1A1712;
+      --border-gold:  #2A2216;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ───────────────────────────────────────────── */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px 24px 20px;
+    }
+
+    .header-star {
+      color: var(--gold);
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .header-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 13px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── SELECTOR ─────────────────────────────────────────── */
+    .selector-section {
+      padding: 0 20px 32px;
+    }
+
+    .selector-tagline {
+      text-align: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--text-dim);
+      margin-bottom: 24px;
+      letter-spacing: 0.02em;
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .select-wrap {
+      position: relative;
+      flex: 3;
+    }
+
+    .select-wrap.chapter-wrap {
+      flex: 1.2;
+      min-width: 0;
+    }
+
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gold-dim);
+      font-size: 11px;
+      pointer-events: none;
+    }
+
+    select {
+      width: 100%;
+      height: 48px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-gold);
+      border-radius: 3px;
+      color: var(--text-warm);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 15px;
+      padding: 0 30px 0 14px;
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    select:focus { border-color: var(--gold-dim); }
+    select:disabled { opacity: 0.35; cursor: default; }
+
+    select option {
+      background: #1a1612;
+      color: var(--text-warm);
+    }
+
+    .search-btn {
+      flex-shrink: 0;
+      width: 52px;
+      height: 48px;
+      background: var(--gold);
+      border: none;
+      border-radius: 3px;
+      color: #080808;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, opacity 0.2s;
+      font-family: serif;
+    }
+
+    .search-btn:disabled { opacity: 0.3; cursor: default; }
+    .search-btn:not(:disabled):active { background: var(--gold-bright); }
+
+    /* ── DIVIDER ──────────────────────────────────────────── */
+    .divider {
+      width: 1px;
+      height: 32px;
+      background: linear-gradient(to bottom, transparent, var(--border-gold), transparent);
+      margin: 0 auto 32px;
+    }
+
+    /* ── LOADING ──────────────────────────────────────────── */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 60px 24px;
+    }
+
+    .loading-star {
+      color: var(--gold);
+      font-size: 22px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .loading-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 15px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .loading-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .loading-dots span {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* ── REFERENCE HEADER ─────────────────────────────────── */
+    .ref-header {
+      padding: 0 24px 32px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .ref-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .chapter-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 32px;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 12px;
+      letter-spacing: 0.01em;
+    }
+
+    .chapter-theme {
+      font-family: 'EB Garamond', serif;
+      font-style: italic;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* ── TIMELINE WRAPPER ─────────────────────────────────── */
+    .timeline-wrapper {
+      position: relative;
+      padding: 0 56px 0 0; /* right padding for SVG column */
+    }
+
+    /* ── SECTIONS ─────────────────────────────────────────── */
+    .section {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 0 14px;
+      padding: 18px 24px 18px 20px;
+      border-bottom: 1px solid var(--border);
+      opacity: 0;
+      animation: fadeUp 0.45s ease both;
+      transition: background 0.2s;
+    }
+
+    .section:last-child { border-bottom: none; }
+
+    /* Marker column */
+    .section-marker {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 3px;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: 'Cormorant Garamond', serif;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    /* Body column */
+    .section-body {}
+
+    .section-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .section-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .section-era {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 11px;
+      color: var(--text-dim);
+      text-align: right;
+      opacity: 0.7;
+    }
+
+    .section-paragraphs p {
+      font-family: 'EB Garamond', serif;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .section-paragraphs p:last-child { margin-bottom: 0; }
+
+    /* ── PROXIMITY VARIANTS ───────────────────────────────── */
+    .section[data-proximity="distant"] { }
+
+    .section[data-proximity="near"] .section-label { color: var(--text-muted); }
+    .section[data-proximity="near"] .section-era { opacity: 0.85; }
+    .section[data-proximity="near"] .section-paragraphs p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .section[data-proximity="near"] .section-marker { color: var(--text-dim); }
+
+    .section[data-proximity="adjacent"] .section-label { color: var(--text-muted); }
+    .section[data-proximity="adjacent"] .section-era { color: var(--text-muted); opacity: 1; }
+    .section[data-proximity="adjacent"] .section-paragraphs p {
+      color: var(--text-warm);
+      font-size: 15px;
+    }
+    .section[data-proximity="adjacent"] .section-marker {
+      color: var(--gold-dim);
+      font-size: 13px;
+    }
+
+    .section[data-proximity="current"] {
+      background: var(--gold-faint);
+      border-left: 2px solid var(--gold-dim);
+      padding-left: 18px;
+    }
+
+    .section[data-proximity="current"] .section-marker {
+      color: var(--gold-bright);
+      font-size: 16px;
+    }
+
+    .section[data-proximity="current"] .section-label {
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+    }
+
+    .section[data-proximity="current"] .section-era {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+
+    .section[data-proximity="current"] .section-paragraphs p {
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    /* ── CHRISTOLOGICAL CARD ──────────────────────────────── */
+    .christ-card {
+      margin: 32px 20px 48px;
+      padding: 24px;
+      border: 1px solid var(--border-gold);
+      border-radius: 3px;
+      background: var(--surface);
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .christ-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    .christ-content {
+      font-family: 'EB Garamond', serif;
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--text-warm);
+      font-style: italic;
+    }
+
+    /* ── SVG TIMELINE ─────────────────────────────────────── */
+    #timeline-svg {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 44px;
+      pointer-events: none;
+    }
+
+    /* ── ERROR ────────────────────────────────────────────── */
+    .error-card {
+      margin: 32px 20px;
+      padding: 20px 24px;
+      border: 1px solid rgba(180, 60, 60, 0.3);
+      border-radius: 3px;
+      background: rgba(120, 30, 30, 0.1);
+    }
+
+    .error-card p {
+      font-family: 'EB Garamond', serif;
+      font-size: 15px;
+      color: #c08080;
+    }
+
+    /* ── HIDDEN / VISIBLE ─────────────────────────────────── */
+    .hidden { display: none !important; }
+
+    /* ── ANIMATIONS ───────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SEARCH BTN LOADING STATE ─────────────────────────── */
+    .search-btn.loading-btn {
+      background: var(--gold-dim);
+      cursor: wait;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Header -->
+  <header class="app-header">
+    <span class="header-star">✦</span>
+    <span class="header-title">Bible Context</span>
+    <span class="header-star">✦</span>
+  </header>
+
+  <!-- Selector -->
+  <div class="selector-section">
+    <p class="selector-tagline">Where does this moment fit in the story?</p>
+    <div class="selector-row">
+      <div class="select-wrap">
+        <select id="book-select">
+          <option value="">Select a book…</option>
+        </select>
+      </div>
+      <div class="select-wrap chapter-wrap">
+        <select id="chapter-select" disabled>
+          <option value="">Ch.</option>
+        </select>
+      </div>
+      <button class="search-btn" id="search-btn" disabled aria-label="Get context">→</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Loading -->
+  <div class="loading hidden" id="loading">
+    <div class="loading-star">✦</div>
+    <div class="loading-label">Tracing the arc of redemption…</div>
+    <div class="loading-dots">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+
+    <!-- Reference header -->
+    <div class="ref-header">
+      <div class="ref-label" id="ref-label"></div>
+      <h1 class="chapter-title" id="chapter-title"></h1>
+      <p class="chapter-theme" id="chapter-theme"></p>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-wrapper" id="timeline-wrapper">
+      <div id="timeline-sections"></div>
+      <svg id="timeline-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="line-blur">
+            <feGaussianBlur stdDeviation="2" result="blur"/>
+          </filter>
+        </defs>
+        <!-- glow behind main line -->
+        <path id="glow-path"
+          fill="none"
+          stroke="rgba(196,148,60,0.12)"
+          stroke-width="8"
+          filter="url(#line-blur)"/>
+        <!-- main line -->
+        <path id="main-path"
+          fill="none"
+          stroke="rgba(196,148,60,0.55)"
+          stroke-width="1.5"
+          stroke-linecap="round"/>
+        <!-- bump fill -->
+        <path id="fill-path"
+          fill="rgba(196,148,60,0.04)"
+          stroke="none"/>
+      </svg>
+    </div>
+
+    <!-- Christological connection -->
+    <div class="christ-card hidden" id="christ-card">
+      <div class="christ-label">✦ In Christ</div>
+      <p class="christ-content" id="christ-content"></p>
+    </div>
+
+  </div>
+
+  <!-- Error -->
+  <div id="error-card" class="error-card hidden">
+    <p id="error-text"></p>
+  </div>
+
+</div>
+
+<script>
+// ── BOOK DATA ──────────────────────────────────────────────
+const BIBLE_CHAPTERS = {
+  "Genesis":50,"Exodus":40,"Leviticus":27,"Numbers":36,
+  "Deuteronomy":34,"Joshua":24,"Judges":21,"Ruth":4,
+  "1 Samuel":31,"2 Samuel":24,"1 Kings":22,"2 Kings":25,
+  "1 Chronicles":29,"2 Chronicles":36,"Ezra":10,"Nehemiah":13,
+  "Esther":10,"Job":42,"Psalms":150,"Proverbs":31,
+  "Ecclesiastes":12,"Song of Solomon":8,"Isaiah":66,"Jeremiah":52,
+  "Lamentations":5,"Ezekiel":48,"Daniel":12,"Hosea":14,
+  "Joel":3,"Amos":9,"Obadiah":1,"Jonah":4,"Micah":7,
+  "Nahum":3,"Habakkuk":3,"Zephaniah":3,"Haggai":2,
+  "Zechariah":14,"Malachi":4,
+  "Matthew":28,"Mark":16,"Luke":24,"John":21,"Acts":28,
+  "Romans":16,"1 Corinthians":16,"2 Corinthians":13,"Galatians":6,
+  "Ephesians":6,"Philippians":4,"Colossians":4,
+  "1 Thessalonians":5,"2 Thessalonians":3,"1 Timothy":6,
+  "2 Timothy":4,"Titus":3,"Philemon":1,"Hebrews":13,
+  "James":5,"1 Peter":5,"2 Peter":3,"1 John":5,"2 John":1,
+  "3 John":1,"Jude":1,"Revelation":22
+};
+
+// ── DOM REFS ───────────────────────────────────────────────
+const bookSel     = document.getElementById('book-select');
+const chapterSel  = document.getElementById('chapter-select');
+const searchBtn   = document.getElementById('search-btn');
+const loadingEl   = document.getElementById('loading');
+const resultsEl   = document.getElementById('results');
+const errorCard   = document.getElementById('error-card');
+const errorText   = document.getElementById('error-text');
+const refLabel    = document.getElementById('ref-label');
+const chapterTitle= document.getElementById('chapter-title');
+const chapterTheme= document.getElementById('chapter-theme');
+const sectionsEl  = document.getElementById('timeline-sections');
+const wrapperEl   = document.getElementById('timeline-wrapper');
+const svgEl       = document.getElementById('timeline-svg');
+const glowPath    = document.getElementById('glow-path');
+const mainPath    = document.getElementById('main-path');
+const fillPath    = document.getElementById('fill-path');
+const christCard  = document.getElementById('christ-card');
+const christContent = document.getElementById('christ-content');
+
+// ── POPULATE BOOKS ─────────────────────────────────────────
+Object.keys(BIBLE_CHAPTERS).forEach(book => {
+  const opt = document.createElement('option');
+  opt.value = book;
+  opt.textContent = book;
+  bookSel.appendChild(opt);
+});
+
+// ── BOOK CHANGE ────────────────────────────────────────────
+bookSel.addEventListener('change', () => {
+  const book = bookSel.value;
+  chapterSel.innerHTML = '<option value="">Ch.</option>';
+
+  if (book && BIBLE_CHAPTERS[book]) {
+    const max = BIBLE_CHAPTERS[book];
+    for (let i = 1; i <= max; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = i;
+      chapterSel.appendChild(opt);
+    }
+    chapterSel.disabled = false;
+  } else {
+    chapterSel.disabled = true;
+    searchBtn.disabled = true;
+  }
+  chapterSel.value = '';
+  searchBtn.disabled = true;
+});
+
+// ── CHAPTER CHANGE ─────────────────────────────────────────
+chapterSel.addEventListener('change', () => {
+  searchBtn.disabled = !chapterSel.value;
+});
+
+// ── SEARCH ─────────────────────────────────────────────────
+searchBtn.addEventListener('click', fetchContext);
+chapterSel.addEventListener('keydown', e => { if (e.key === 'Enter') fetchContext(); });
+
+async function fetchContext() {
+  const book    = bookSel.value;
+  const chapter = parseInt(chapterSel.value);
+  if (!book || !chapter) return;
+
+  // State: loading
+  setLoading(true);
+  hide(resultsEl);
+  hide(errorCard);
+
+  try {
+    const res = await fetch('/api/context', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ book, chapter }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || data.error) {
+      showError(data.error || 'Something went wrong. Please try again.');
+      return;
+    }
+
+    renderResults(data);
+
+  } catch (err) {
+    showError('Connection error. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ── RENDER ─────────────────────────────────────────────────
+function renderResults(data) {
+  // Header
+  refLabel.textContent     = `${data.book} ${data.chapter}`;
+  chapterTitle.textContent = data.chapter_title || '';
+  chapterTheme.textContent = data.chapter_theme || '';
+
+  // Sections
+  sectionsEl.innerHTML = '';
+  const sections = data.sections || [];
+
+  sections.forEach((sec, i) => {
+    const el = document.createElement('div');
+    el.className = 'section';
+    el.dataset.proximity = sec.proximity;
+    el.style.animationDelay = `${i * 55}ms`;
+
+    const marker = markerFor(sec.proximity);
+    const paragraphs = (sec.paragraphs || [])
+      .map(p => `<p>${escHtml(p)}</p>`)
+      .join('');
+
+    el.innerHTML = `
+      <div class="section-marker">${marker}</div>
+      <div class="section-body">
+        <div class="section-meta">
+          <span class="section-label">${escHtml(sec.label)}</span>
+          <span class="section-era">${escHtml(sec.era)}</span>
+        </div>
+        <div class="section-paragraphs">${paragraphs}</div>
+      </div>
+    `;
+
+    sectionsEl.appendChild(el);
+  });
+
+  // Christological connection
+  if (data.christological_connection) {
+    christContent.textContent = data.christological_connection;
+    show(christCard);
+    christCard.style.animationDelay = `${sections.length * 55 + 100}ms`;
+  } else {
+    hide(christCard);
+  }
+
+  show(resultsEl);
+
+  // Draw SVG after layout settles
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      drawTimeline();
+    });
+  });
+}
+
+function markerFor(proximity) {
+  switch (proximity) {
+    case 'current':  return '✦';
+    case 'adjacent': return '×';
+    case 'near':     return '×';
+    default:         return '×';
+  }
+}
+
+// ── SVG TIMELINE ───────────────────────────────────────────
+function drawTimeline() {
+  const currentEl = sectionsEl.querySelector('[data-proximity="current"]');
+  if (!currentEl) return;
+
+  const totalH = wrapperEl.scrollHeight;
+  const svgW   = 44;
+  const lineX  = 12;  // x of the straight vertical line (within 44px SVG)
+  const bumpX  = 40;  // x of the bump apex
+
+  svgEl.setAttribute('height', totalH);
+  svgEl.setAttribute('viewBox', `0 0 ${svgW} ${totalH}`);
+
+  // Position of current section relative to wrapper top
+  const bumpTop    = currentEl.offsetTop;
+  const bumpBottom = currentEl.offsetTop + currentEl.offsetHeight;
+  const bumpMid    = (bumpTop + bumpBottom) / 2;
+  const halfH      = (bumpBottom - bumpTop) / 2;
+  const cp         = halfH * 0.45;  // bezier control point offset
+
+  // Main path: straight → bezier out → bezier back → straight
+  const d = [
+    `M ${lineX} 0`,
+    `L ${lineX} ${bumpTop}`,
+    `C ${lineX} ${bumpTop + cp}, ${bumpX} ${bumpMid - cp}, ${bumpX} ${bumpMid}`,
+    `C ${bumpX} ${bumpMid + cp}, ${lineX} ${bumpBottom - cp}, ${lineX} ${bumpBottom}`,
+    `L ${lineX} ${totalH}`,
+  ].join(' ');
+
+  // Fill path: close the bump shape for a subtle area fill
+  const dFill = [
+    `M ${lineX} ${bumpTop}`,
+    `C ${lineX} ${bumpTop + cp}, ${bumpX} ${bumpMid - cp}, ${bumpX} ${bumpMid}`,
+    `C ${bumpX} ${bumpMid + cp}, ${lineX} ${bumpBottom - cp}, ${lineX} ${bumpBottom}`,
+    `Z`,
+  ].join(' ');
+
+  glowPath.setAttribute('d', d);
+  mainPath.setAttribute('d', d);
+  fillPath.setAttribute('d', dFill);
+}
+
+// Redraw on scroll / resize (the SVG is absolute within the wrapper, not fixed)
+window.addEventListener('resize', () => { if (!resultsEl.classList.contains('hidden')) drawTimeline(); });
+
+// ── HELPERS ────────────────────────────────────────────────
+function setLoading(on) {
+  if (on) {
+    show(loadingEl);
+    searchBtn.disabled = true;
+    searchBtn.classList.add('loading-btn');
+    searchBtn.textContent = '…';
+  } else {
+    hide(loadingEl);
+    searchBtn.classList.remove('loading-btn');
+    searchBtn.textContent = '→';
+    searchBtn.disabled = false;
+  }
+}
+
+function showError(msg) {
+  errorText.textContent = msg;
+  show(errorCard);
+}
+
+function show(el) { el.classList.remove('hidden'); }
+function hide(el) { el.classList.add('hidden'); }
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>
